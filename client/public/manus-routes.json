@@ -1,0 +1,10 @@
+{
+  "routes": [
+    { "path": "/", "title": "Início" },
+    { "path": "/criar", "title": "Nova arte" },
+    { "path": "/produtos", "title": "Produtos" },
+    { "path": "/projetos", "title": "Projetos" },
+    { "path": "/projeto/:id", "title": "Projeto" },
+    { "path": "/marca", "title": "Marca" }
+  ]
+}
