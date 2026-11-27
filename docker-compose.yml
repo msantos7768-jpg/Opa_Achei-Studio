@@ -9,7 +9,7 @@ services:
       MYSQL_ROOT_PASSWORD: opaachei
       MYSQL_DATABASE: opaachei
     ports:
-      - "3306:3306"
+      - "3307:3306"
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
     volumes:
       - opaachei-mysql:/var/lib/mysql
