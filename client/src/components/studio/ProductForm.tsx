@@ -45,6 +45,10 @@ export function ProductForm({
   const utils = trpc.useUtils();
   const fileInput = useRef<HTMLInputElement>(null);
 
+  const nameRef = useRef<HTMLInputElement>(null);
+const currentPriceRef = useRef<HTMLInputElement>(null);
+const previousPriceRef = useRef<HTMLInputElement>(null);
+
   const [name, setName] = useState("");
   const [currentPrice, setCurrentPrice] = useState("");
   const [previousPrice, setPreviousPrice] = useState("");
@@ -57,6 +61,9 @@ export function ProductForm({
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
+  const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
+  const [alertOpen, setAlertOpen] = useState(false);
 
   useEffect(() => {
     if (!open) return;
