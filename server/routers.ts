@@ -1,9 +1,21 @@
+import { initTRPC } from "@trpc/server";
 import { z } from "zod";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
 import { getBrandSettings, setBrandLogo, updateBrandSettings } from "./services/brandService";
+
+interface AppContext {
+  user: unknown;
+  req: Parameters<typeof getSessionCookieOptions>[0];
+  res: {
+    clearCookie: (name: string, options?: Record<string, unknown>) => unknown;
+  };
+}
+
+const trpc = initTRPC.context<AppContext>().create();
+const publicProcedure = trpc.procedure;
+const router = trpc.router;
 import { checkImageService } from "./services/imageGenerationService";
 import { saveImageFromDataUrl } from "./services/imageStorageService";
 import { createProduct, deleteProduct, listProducts, updateProduct } from "./services/productsService";
