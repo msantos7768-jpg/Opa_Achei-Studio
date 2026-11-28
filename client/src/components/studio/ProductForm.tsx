@@ -4,26 +4,31 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldLabel } from "./ui";
+import { ValueFormatAlert, type FormatIssue } from "./ValueFormatAlert";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { ImagePlus, Loader2, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { formatMoneyInput, parseMoneyInput, productNameError } from "@shared/money";
 import type { Product } from "../../../../drizzle/schema";
-
 const MAX_BYTES = 12 * 1024 * 1024;
 const ACCEPTED = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-
-function toNumber(value: string): number | null {
-  if (!value.trim()) return null;
-  const normalized = value.replace(/\./g, "").replace(",", ".").replace(/[^\d.]/g, "");
-  const parsed = Number(normalized);
-  return Number.isFinite(parsed) ? parsed : null;
+type FieldKey = "name" | "currentPrice" | "previousPrice";
+const FIELD_LABELS: Record<FieldKey, string> = {
+name: "Nome do produto",
+currentPrice: "Preço atual",
+previousPrice: "Preço anterior",
+};
+const FIELD_ORDER: FieldKey[] = ["name", "currentPrice", "previousPrice"];
+/** Mensagem de erro de um campo, ou undefined quando o valor está aceitável. */
+function fieldError(key: FieldKey, value: string): string | undefined {
+if (key === "name") return productNameError(value) ?? undefined;
+if (key === "currentPrice") {
+const result = parseMoneyInput(value, { required: true });
+return result.ok ? undefined : result.error.message;
 }
-
-function money(value: string | number | null | undefined): string {
-  if (value === null || value === undefined || value === "") return "";
-  const numeric = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(numeric)) return "";
-  return numeric.toFixed(2).replace(".", ",");
+const result = parseMoneyInput(value);
+return result.ok ? undefined : result.error.message;
 }
 
 export function ProductForm({
@@ -56,8 +61,8 @@ export function ProductForm({
   useEffect(() => {
     if (!open) return;
     setName(product?.name ?? "");
-    setCurrentPrice(money(product?.currentPrice));
-    setPreviousPrice(money(product?.previousPrice));
+    setCurrentPrice(formatMoneyInput(product?.currentPrice));
+    setPreviousPrice(formatMoneyInput(product?.previousPrice));
     setCategory(product?.category ?? "");
     setDescription(product?.description ?? "");
     setFeatures(product?.features ?? "");
@@ -72,7 +77,11 @@ export function ProductForm({
     onSuccess: async created => {
       await utils.products.list.invalidate();
       toast.success("Produto cadastrado.");
-      onSaved?.(created);
+      onSaved?.({
+        ...created,
+        createdAt: new Date(created.createdAt),
+        updatedAt: new Date(created.updatedAt),
+      });
       onOpenChange(false);
     },
     onError: error => toast.error(error.message),
@@ -82,7 +91,11 @@ export function ProductForm({
     onSuccess: async updated => {
       await utils.products.list.invalidate();
       toast.success("Produto atualizado.");
-      onSaved?.(updated);
+      onSaved?.({
+        ...updated,
+        createdAt: new Date(updated.createdAt),
+        updatedAt: new Date(updated.updatedAt),
+      });
       onOpenChange(false);
     },
     onError: error => toast.error(error.message),
@@ -110,15 +123,27 @@ export function ProductForm({
   }
 
   function submit() {
-    const price = toNumber(currentPrice);
     if (name.trim().length < 2) {
       toast.error("Informe o nome do produto.");
       return;
     }
-    if (!price || price <= 0) {
-      toast.error("Informe o preço atual.");
+
+    const currentPriceResult = parseMoneyInput(currentPrice, { required: true });
+    if (!currentPriceResult.ok) {
+      toast.error(currentPriceResult.error.message);
       return;
     }
+    if (currentPriceResult.value === null) {
+      toast.error("Informe o preço atual do produto.");
+      return;
+    }
+
+    const previousPriceResult = parseMoneyInput(previousPrice);
+    if (!previousPriceResult.ok) {
+      toast.error(previousPriceResult.error.message);
+      return;
+    }
+
     if (!product && !imageDataUrl) {
       toast.error("Envie a fotografia do produto.");
       return;
@@ -126,8 +151,8 @@ export function ProductForm({
 
     const payload = {
       name: name.trim(),
-      currentPrice: price,
-      previousPrice: toNumber(previousPrice),
+      currentPrice: currentPriceResult.value,
+      previousPrice: previousPriceResult.value,
       category: category.trim() || null,
       description: description.trim() || null,
       features: features.trim() || null,
